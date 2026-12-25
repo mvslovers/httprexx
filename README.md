@@ -96,3 +96,7 @@ MOD=HTTPREXX *.rxp      AUTH=BASIC
   does not apply.
 - **Do not give a script directly below `DOCROOT` a name that starts with
   `login.` or `favicon.`.**
+
+## License
+
+MIT, see [LICENSE](LICENSE).
