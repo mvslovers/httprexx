@@ -59,6 +59,66 @@ say '<h1>Hello, World!</h1>'
 is then reachable at `http://host:port/hello.rexx`. There is more in
 [examples/](examples/).
 
+## Request parameters
+
+A program gets the query string of the request as its argument, and
+`PARSE ARG` reads it. HTTPREXX does not split it into parameters and does not
+decode `%xx` or `+`. For `/hello.rexx?name=Mike&x=1` the argument is
+`name=Mike&x=1`. Without a query string the argument is empty. The body of a
+POST request does not reach the program.
+
+> **A defect** (httpd#535): HTTPD replaces the query string with the value of a
+> parameter named `string`, in any mix of case. The program then gets only that
+> value, with `%xx` and `+` decoded.
+
+### Taking one parameter
+
+[examples/hello.rexx](examples/hello.rexx) takes the parameter `name` out of
+the query string:
+
+```rexx
+parse arg query
+parse value '&' || query with '&name=' name '&'
+if name = '' then name = 'World'
+```
+
+The `&` put in front of the query string lets every parameter start with `&`,
+so `surname=Mike` does not count as `name`. The parameter name is case
+sensitive: `Name=Mike` does not count either.
+
+### Escaping values for HTML
+
+A value from a request can contain HTML. HTTPREXX does not escape anything,
+also not in `<?rexx= ?>`. Replace `&`, `<`, `>` and `"` before you write the
+value. The example does it one character at a time:
+
+```rexx
+html = ''
+do i = 1 to length(name)
+  c = substr(name, i, 1)
+  select
+    when c == '&' then c = '&amp;'
+    when c == '<' then c = '&lt;'
+    when c == '>' then c = '&gt;'
+    when c == '"' then c = '&quot;'
+    otherwise nop
+  end
+  html = html || c
+end
+say '<html><body>'
+say '<h1>Hello, ' || html || '!</h1>'
+```
+
+[examples/hello.rxp](examples/hello.rxp) does the same in a server page and
+writes the result with `<?rexx= html ?>`.
+
+This escaping is enough for text between tags and for attribute values in
+double quotes. It is not enough for attribute values in single quotes or
+without quotes, for URLs, or for script code.
+
+If you decode `%xx` yourself, decode first and escape afterwards. Otherwise
+`%3C` turns into `<` after the escaping.
+
 ## Routes and logins
 
 HTTPREXX runs one file: the script that HTTPD names for the request. HTTPD names
