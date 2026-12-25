@@ -47,9 +47,14 @@ DOCROOT, EBCDIC, e.g. `/hello.rexx` and `/hello.rxp`.
 ```sh
 curl -s 'http://HOST:PORT/hello.rexx'
 curl -s 'http://HOST:PORT/hello.rexx?name=Mike'
+curl -s -g 'http://HOST:PORT/hello.rexx?name=<b>"Mike"</b>'
 ```
 
-Expected body (default, then with the query string):
+The whole query string is the program's argument; the sample takes the value of
+the parameter `name` out of it and escapes `&`, `<`, `>` and `"` before writing
+it into HTML. `%xx` and `+` are not decoded.
+
+Expected body (without a query, then with `?name=Mike`):
 
 ```html
 <html><body>
@@ -65,6 +70,18 @@ Expected body (default, then with the query string):
 </body></html>
 ```
 
+The third request returns the value escaped:
+
+```html
+<html><body>
+<h1>Hello, &lt;b&gt;&quot;Mike&quot;&lt;/b&gt;!</h1>
+<p>Rendered by a .rexx script under HTTPREXX.</p>
+</body></html>
+```
+
+These give the same answer as `?name=Mike`: `?name=Mike&x=1`, `?x=1&name=Mike`.
+These give the same answer as no query: `?name=`, `?x=1`, `?surname=Mike`.
+
 `Content-Type: text/html`, HTTP 200.
 
 ### `.rxp` — transpiled Server Page
@@ -77,15 +94,30 @@ curl -s 'http://HOST:PORT/hello.rxp?name=Mike'
 The transpiler turns `hello.rxp` into this REXX (verified by the host test):
 
 ```rexx
-parse arg name; if name = '' then name = 'World'
-say '<h1>Hello, ' || (name) || '!</h1>'
+parse arg query
+parse value '&' || query with '&name=' name '&'
+if name = '' then name = 'World'
+html = ''
+do i = 1 to length(name)
+  c = substr(name, i, 1)
+  select
+    when c == '&' then c = '&amp;'
+    when c == '<' then c = '&lt;'
+    when c == '>' then c = '&gt;'
+    when c == '"' then c = '&quot;'
+    otherwise nop
+  end
+  html = html || c
+end
+say '<h1>Hello, ' || (html) || '!</h1>'
 items = 'Hercules MVS REXX'
 do i = 1 to words(items)
 say '  <li>' || (word(items, i)) || '</li>'
 end
 ```
 
-Expected body (default; with `?name=Mike` the heading becomes `Hello, Mike!`):
+Expected body (default; the query strings above change the heading of this page
+in the same way, e.g. `?name=Mike` gives `Hello, Mike!`):
 
 ```html
 <h1>Hello, World!</h1>
