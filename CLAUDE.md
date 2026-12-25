@@ -12,8 +12,13 @@ HTTPREXX produces two load modules:
 
 Both are registered as external CGI modules in HTTPD's Parmlib configuration:
 ```
-CGI HTTPREXX /rexx/*
+MOD=HTTPREXX *.rexx
+MOD=HTTPREXX *.rxp
 ```
+
+Only an **extension** pattern makes HTTPD set `SCRIPT_FILENAME`. HTTPREXX runs
+the script the server names and nothing else: a request on any other route (a
+prefix pattern such as `/rexx/*`, or an exact path) is answered with 404.
 
 ## C Standard
 

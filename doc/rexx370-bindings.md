@@ -199,10 +199,11 @@ the request buffer flushed to `httpc` after IRXTERM. No cross-request state.
 
 Extension routing: **`MOD=HTTPREXX *.rexx`** and **`MOD=HTTPREXX *.rxp`** in the
 httpd parmlib. httpd then sets `SCRIPT_FILENAME` to the full UFS path; `main()`
-reads it (falling back to the `REQUEST_PATH` basename) and branches on the
-extension — `.rexx` runs the source directly, `.rxp` is transpiled first
-(`rxp_transpile`). Both are read from UFS via the public libufs API
-(`ufs_fopen`/`ufs_fclose`), like httplua's `readable()`.
+runs that file and no other — without it (a prefix or exact-path route) the
+request is answered with 404. The extension decides how: `.rexx` runs the source
+directly, `.rxp` is transpiled first (`rxp_transpile`). Both are read from UFS
+via the public libufs API (`ufs_fopen`/`ufs_fclose`), like httplua's
+`readable()`.
 
 ---
 

@@ -24,6 +24,10 @@ reus = false
 [test.TSTRXP]
 sources = ["test/tstrxp.c", "src/rxptrans.c"]
 
+# only the script the server names is run
+[test.TSTSCRPT]
+sources = ["test/tstscrpt.c", "src/script.c"]
+
 [dependencies]
 "mvslovers/httpd" = ">=4.2.0-dev"
 # Capped below UFSD 2.0: the 2.x line changes libufs and is not built against
