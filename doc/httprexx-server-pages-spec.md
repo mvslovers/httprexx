@@ -146,6 +146,10 @@ Request → main()
 Server configuration: `MOD=HTTPREXX *.rexx` and `MOD=HTTPREXX *.rxp` (`CGI=` works as a
 deprecated alias but emits `HTTPD410W`).
 
+The script to run is the file HTTPD names in `SCRIPT_FILENAME`, which it sets for
+extension routes only. A request on any other route is answered with 404 and runs
+nothing.
+
 ### 4.5 Why the transpiler is in C
 
 Same reasoning as HTTPLUA: bootstrap avoidance. The transpiler is a pure C string

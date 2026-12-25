@@ -23,6 +23,7 @@
 
 #include "irxbind.h"
 #include "rxptrans.h"
+#include "script.h"
 
 /* The httpd v4 macro layer (http_resp/http_send/...) routes through the HTTPX
  * vector and needs `httpx` in scope; resolve it from the `httpd` pointer that
@@ -404,6 +405,14 @@ static int ends_with(const char *s, const char *suffix)
     return ls >= lf && strcmp(s + ls - lf, suffix) == 0;
 }
 
+static const char *server_env(void *ctx, const char *name)
+{
+    HTTPC *httpc = ctx;
+    HTTPD *httpd = httpc->httpd;         /* the http_*() macros go through it */
+
+    return (const char *)http_get_env(httpc, name);
+}
+
 static int dispatch(HTTPD *httpd, HTTPC *httpc, const char *script)
 {
     CLIBCRT *crt = __crtget();
@@ -413,7 +422,8 @@ static int dispatch(HTTPD *httpd, HTTPC *httpc, const char *script)
     char    *query;
     int      rc;
 
-    if (!script || !*script) {
+    if (!script) {
+        wtof("HTTPREXX: the server named no script for this request");
         return send_error(httpd, httpc, 404);
     }
     src = read_ufs(ufs, script, &src_len);
@@ -459,8 +469,7 @@ int main(int argc, char **argv)
     void    *crtufs  = NULL;
     HTTPD   *httpd   = grt->grtapp1;
     HTTPC   *httpc   = grt->grtapp2;
-    char    *path    = NULL;
-    char    *script  = NULL;
+    const char *script = NULL;
 
     (void)argc;
 
@@ -482,18 +491,10 @@ int main(int argc, char **argv)
         crt->crtufs  = http_get_ufs(httpc);
     }
 
-    /* Extension routing: HTTPD sets SCRIPT_FILENAME to the full UFS path for
-     * MOD=HTTPREXX *.rexx / *.rxp. Fall back to the REQUEST_PATH basename. */
-    script = http_get_env(httpc, "SCRIPT_FILENAME");
-    if (!script) {
-        path = http_get_env(httpc, "REQUEST_PATH");
-        if (path) {
-            script = strrchr(path, '/');
-        }
-        if (script && *script == '/') {
-            script++;
-        }
-    }
+    /* HTTPD sets SCRIPT_FILENAME to the full UFS path for extension routes
+     * (MOD=HTTPREXX *.rexx / *.rxp). It is the only source of the script to
+     * run. */
+    script = hrx_script(server_env, httpc);
 
     rc = dispatch(httpd, httpc, script);
 
