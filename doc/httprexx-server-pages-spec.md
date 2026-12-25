@@ -167,8 +167,22 @@ one `SAY` built with `||`; statement tags pass through verbatim.
 **Input** (`hello.rxp`):
 
 ```rexx
-<?rexx parse arg name; if name = '' then name = 'World' ?>
-<h1>Hello, <?rexx= name ?>!</h1>
+<?rexx parse arg query
+parse value '&' || query with '&name=' name '&'
+if name = '' then name = 'World'
+html = ''
+do i = 1 to length(name)
+  c = substr(name, i, 1)
+  select
+    when c == '&' then c = '&amp;'
+    when c == '<' then c = '&lt;'
+    when c == '>' then c = '&gt;'
+    when c == '"' then c = '&quot;'
+    otherwise nop
+  end
+  html = html || c
+end ?>
+<h1>Hello, <?rexx= html ?>!</h1>
 <?rexx items = 'Hercules MVS REXX'
 do i = 1 to words(items) ?>
   <li><?rexx= word(items, i) ?></li>
@@ -178,8 +192,22 @@ do i = 1 to words(items) ?>
 **Generated program** (conceptual):
 
 ```rexx
-parse arg name; if name = '' then name = 'World'
-say '<h1>Hello, ' || (name) || '!</h1>'
+parse arg query
+parse value '&' || query with '&name=' name '&'
+if name = '' then name = 'World'
+html = ''
+do i = 1 to length(name)
+  c = substr(name, i, 1)
+  select
+    when c == '&' then c = '&amp;'
+    when c == '<' then c = '&lt;'
+    when c == '>' then c = '&gt;'
+    when c == '"' then c = '&quot;'
+    otherwise nop
+  end
+  html = html || c
+end
+say '<h1>Hello, ' || (html) || '!</h1>'
 items = 'Hercules MVS REXX'
 do i = 1 to words(items)
 say '  <li>' || (word(items, i)) || '</li>'
