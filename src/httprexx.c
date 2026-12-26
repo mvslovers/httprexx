@@ -266,6 +266,12 @@ static int send_page(HTTPD *httpd, HTTPC *httpc, char *body, size_t len)
         drop_client(httpc);
         return 0;
     }
+    /* A response to HEAD ends here, and the connection stays usable.
+     * http_printf() drops body text for HEAD by itself, http_send() does not.
+     * The script has run as for GET, so Content-Length is the one GET gets. */
+    if (httpc->state == CSTATE_HEAD) {
+        return 0;
+    }
     if (len) {
         hrx_conn_t conn;
 
