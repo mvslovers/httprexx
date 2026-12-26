@@ -20,10 +20,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>      /* usleep() */
 
 #include "irxbind.h"
 #include "rxptrans.h"
 #include "script.h"
+#include "send.h"
 
 /* The httpd v4 macro layer (http_resp/http_send/...) routes through the HTTPX
  * vector and needs `httpx` in scope; resolve it from the `httpd` pointer that
@@ -44,11 +46,11 @@ extern int hrx_call(void *ep, void *env) asm("HRXCALL");
  * takes the stack as one contiguous piece of subpool 0. Without this the
  * libc370 default applies, 262328 bytes per request.
  *
- * Measured on MVS with HTTPD 4.6.0: about 8 KB at most, on the error paths.
- * The largest frames are HTTPD's own: http_printf() runs on this stack. REXX
- * does not, the interpreter brings its own. A client that stops reading can
- * add a console message below a send, about 13 KB in all (added up from frame
- * sizes, not measured). An overrun is not detected, hence 32 KB. */
+ * Measured on MVS with HTTPD 4.6.0: about 8 KB, and about 12 KB at most, when
+ * HTTPD reports on the console that it gives up on a client which stopped
+ * reading an error page. The largest frames are HTTPD's own: http_printf()
+ * runs on this stack. REXX does not, the interpreter brings its own. An
+ * overrun is not detected, hence 32 KB. */
 unsigned __stklen = 32 * 1024;
 
 /* the CGI launcher (httpd.a, src/cgistart.c) calls main() */
@@ -192,12 +194,52 @@ static IRX_INSTBLK_ENTRY *build_instblk(char *src, size_t len,
 /*  responses                                                        */
 /* ------------------------------------------------------------------ */
 
+/* The response is incomplete. Nothing more may follow it and the connection
+ * must not be kept: the client would take the next response for the missing
+ * rest. */
+static void drop_client(HTTPC *httpc)
+{
+    httpc->keepalive = 0;
+    httpc->state     = CSTATE_DONE;
+}
+
+/* The three functions hrx_send_all() reaches the client through. */
+static int client_send(void *ctx, const unsigned char *buf, int len)
+{
+    HTTPC *httpc = ctx;
+    HTTPD *httpd = httpc->httpd;         /* the http_*() macros go through it */
+
+    return http_send(httpc, buf, len);
+}
+
+/* A failed send marks the client done. A stopping server waits for its
+ * workers, so none of them may sit out the stall budget. */
+static int client_stopped(void *ctx)
+{
+    HTTPC *httpc = ctx;
+
+    return httpc->state >= CSTATE_DONE
+        || (http_get_flag(httpc->httpd)
+            & (HTTPD_FLAG_QUIESCE | HTTPD_FLAG_SHUTDOWN)) != 0;
+}
+
+static void client_pause(void *ctx)
+{
+    (void)ctx;
+    usleep(HRX_STALL_PAUSE);
+}
+
+/* http_printf() waits for the client itself, but only reports a failure: it
+ * leaves the connection to be kept. */
 static int send_error(HTTPD *httpd, HTTPC *httpc, int code)
 {
-    http_resp(httpc, code);
-    http_printf(httpc, "Content-Type: text/plain\r\n");
-    http_printf(httpc, "\r\n");
-    http_printf(httpc, "HTTPREXX: error processing request (%d)\n", code);
+    if (http_resp(httpc, code) != 0
+        || http_printf(httpc, "Content-Type: text/plain\r\n") != 0
+        || http_printf(httpc, "\r\n") != 0
+        || http_printf(httpc, "HTTPREXX: error processing request (%d)\n",
+                       code) != 0) {
+        drop_client(httpc);
+    }
     return 0;
 }
 
@@ -209,20 +251,37 @@ static int send_error(HTTPD *httpd, HTTPC *httpc, int code)
  * http_printf default codepage is fine for them. */
 static int send_page(HTTPD *httpd, HTTPC *httpc, char *body, size_t len)
 {
-    http_resp(httpc, 200);
-    http_printf(httpc, "Content-Type: text/html\r\n");
     /* The whole page is buffered, so the exact length is known here. Emit
      * Content-Length (as httpd's static path does, httpget.c) rather than
      * leaning on httpd's fallback that injects Transfer-Encoding: chunked when
      * no length is present -- Content-Length is deterministic, keeps keep-alive
      * without the per-chunk framing sends, and lets the client size the body.
-     * The EBCDIC->ASCII translation below is 1:1, so the byte count is stable. */
-    http_printf(httpc, "Content-Length: %u\r\n", (unsigned)len);
-    http_printf(httpc, "\r\n");
-    if (len) {
-        http_xlate((unsigned char *)body, (int)len, httpx->xlate_1047->etoa);
-        http_send(httpc, (unsigned char *)body, (int)len);
+     * The EBCDIC->ASCII translation below is 1:1, so the byte count is stable.
+     *
+     * A header that did not get out whole must not be followed by the body. */
+    if (http_resp(httpc, 200) != 0
+        || http_printf(httpc, "Content-Type: text/html\r\n") != 0
+        || http_printf(httpc, "Content-Length: %u\r\n", (unsigned)len) != 0
+        || http_printf(httpc, "\r\n") != 0) {
+        drop_client(httpc);
+        return 0;
     }
+    if (len) {
+        hrx_conn_t conn;
+
+        http_xlate((unsigned char *)body, (int)len, httpx->xlate_1047->etoa);
+        /* The socket is non-blocking and the response is not chunked, so one
+         * http_send() takes only what fits in the send buffer. */
+        conn.send    = client_send;
+        conn.stopped = client_stopped;
+        conn.pause   = client_pause;
+        conn.ctx     = httpc;
+        if (hrx_send_all(&conn, (unsigned char *)body, (int)len) != 0) {
+            drop_client(httpc);
+        }
+    }
+    /* 0 also for a client that was given up on: HTTPD takes a negative rc for
+     * a failed module. */
     return 0;
 }
 

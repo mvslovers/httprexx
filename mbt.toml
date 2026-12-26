@@ -28,6 +28,10 @@ sources = ["test/tstrxp.c", "src/rxptrans.c"]
 [test.TSTSCRPT]
 sources = ["test/tstscrpt.c", "src/script.c"]
 
+# a short send is continued, a stalled or dead client is given up on
+[test.TSTSEND]
+sources = ["test/tstsend.c", "src/send.c"]
+
 [dependencies]
 "mvslovers/httpd" = ">=4.2.0-dev"
 # Capped below UFSD 2.0: the 2.x line changes libufs and is not built against
