@@ -68,6 +68,17 @@ say '<h1>Hello, World!</h1>'
 is then reachable at `http://host:port/hello.rexx`. There is more in
 [examples/](examples/).
 
+### HEAD requests
+
+HTTPREXX answers a `HEAD` request with the headers only, without a page. The
+`Content-Length` header is the one a `GET` request gets: it gives the length of
+the page that the script has just produced.
+
+The script still runs in full, as for `GET`. Whatever it does besides writing
+output, such as writing to a file or counting visits, happens for `HEAD` too.
+The script cannot tell the two requests apart, because it gets only the query
+string.
+
 ## Request parameters
 
 A program gets the query string of the request as its argument, and
