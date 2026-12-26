@@ -79,9 +79,8 @@ int main(void)
 {
     static unsigned char body[BODY_LEN];
     static fake_t        f;
-    int                  i;
 
-    for (i = 0; i < BODY_LEN; i++) {
+    for (int i = 0; i < BODY_LEN; i++) {
         body[i] = (unsigned char)(i % 251);
     }
 

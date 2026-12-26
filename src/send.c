@@ -17,7 +17,11 @@ int hrx_send_all(const hrx_conn_t *conn, const unsigned char *buf, int len)
             stall = 0;
         } else {
             /* no room: a client that reads slowly, or not at all */
-            if (conn->stopped(conn->ctx) || ++stall > HRX_STALL_MAX) {
+            if (conn->stopped(conn->ctx)) {
+                return -1;
+            }
+            stall++;
+            if (stall > HRX_STALL_MAX) {
                 return -1;
             }
             conn->pause(conn->ctx);
