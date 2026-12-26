@@ -7,12 +7,15 @@ requests. It is a server module: a single load module, **HTTPREXX**.
 
 ## What you need
 
-- HTTPD 4.6.0 or later
-- UFSD (ufsd), the file system that holds the scripts
+- HTTPD 4.6.0
+- UFSD (ufsd) 1.5.x, the file system that holds the scripts
 - REKX/370 ([rekx370](https://github.com/mvslovers/rekx370)), with all its load
   modules in the `STEPLIB` of HTTPD or in the link list. HTTPREXX loads
   `IRXINIT`, `IRXEXEC` and `IRXTERM` at run time, and REKX/370 loads further
   modules of its own, such as `IRXPARMS`, `IRXANCHR` and `IRXLDTSO`.
+
+HTTPREXX 1.0.0 is not for HTTPD 4.7.0 and UFSD 2.0. The build for them comes
+with HTTPREXX 1.1.0.
 
 ## Building
 
