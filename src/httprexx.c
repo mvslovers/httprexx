@@ -40,6 +40,17 @@
  * point is obtained in C via __load(); this shim just calls it with R0 = env. */
 extern int hrx_call(void *ep, void *env) asm("HRXCALL");
 
+/* C stack of this module. HTTPD LINKs it for every request, and the C startup
+ * takes the stack as one contiguous piece of subpool 0. Without this the
+ * libc370 default applies, 262328 bytes per request.
+ *
+ * Measured on MVS with HTTPD 4.6.0: about 8 KB at most, on the error paths.
+ * The largest frames are HTTPD's own: http_printf() runs on this stack. REXX
+ * does not, the interpreter brings its own. A client that stops reading can
+ * add a console message below a send, about 13 KB in all (added up from frame
+ * sizes, not measured). An overrun is not detected, hence 32 KB. */
+unsigned __stklen = 32 * 1024;
+
 /* the CGI launcher (httpd.a, src/cgistart.c) calls main() */
 int main(int argc, char **argv);
 
