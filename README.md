@@ -16,8 +16,9 @@ requests. It is a server module: a single load module, **HTTPREXX**.
 
 ## Building
 
-HTTPREXX uses [mbt](https://github.com/mvslovers/mbt) 3, a host build with the
-**cc370** toolchain. MVS is only touched by `mbt deploy`.
+HTTPREXX uses [mbt](https://github.com/mvslovers/mbt) 3, a host build. It needs
+**CC/370** (cc370) 1.6.5 or later and **LIBC/370** (libc370) 2.30.0 or later;
+with an older one `mbt build` stops. MVS is only touched by `mbt deploy`.
 
 ```bash
 git clone https://github.com/mvslovers/httprexx.git
