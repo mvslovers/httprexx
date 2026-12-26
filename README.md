@@ -51,6 +51,13 @@ HTTPREXX knows two kinds of file:
 
 The response is sent as `text/html`.
 
+A script cannot read or write files or data sets. REKX/370 has no functions for
+this and does not run host commands.
+
+> **A defect** ([rekx370#342](https://github.com/mvslovers/rekx370/issues/342)):
+> REKX/370 skips a host command, such as `ADDRESS MVS` with `EXECIO`, without a
+> message and does not set `RC`.
+
 HTTPREXX reads up to 64 KB (65,536 bytes) of a script. It cuts off the rest of
 a longer file without a message.
 
@@ -67,6 +74,17 @@ say '<h1>Hello, World!</h1>'
 
 is then reachable at `http://host:port/hello.rexx`. There is more in
 [examples/](examples/).
+
+### HEAD requests
+
+HTTPREXX answers a `HEAD` request with the headers only, without a page. The
+`Content-Length` header is the one a `GET` request gets: it gives the length of
+the page that the script has just produced.
+
+The script still runs in full, as for `GET`. A `HEAD` request therefore runs the
+script as long as a `GET` request does, and a script that fails gives status 500
+and the same console messages. The script cannot tell the two requests apart,
+because it gets only the query string.
 
 ## Request parameters
 
