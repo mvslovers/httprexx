@@ -7,11 +7,12 @@ requests. It is a server module: a single load module, **HTTPREXX**.
 
 ## What you need
 
-- HTTPD
+- HTTPD 4.6.0 or later
 - UFSD (ufsd), the file system that holds the scripts
-- REKX/370 ([rekx370](https://github.com/mvslovers/rekx370)). HTTPREXX loads its
-  `IRXINIT`, `IRXEXEC` and `IRXTERM` modules at run time, so they must be in the
-  `STEPLIB` of HTTPD or in the link list.
+- REKX/370 ([rekx370](https://github.com/mvslovers/rekx370)), with all its load
+  modules in the `STEPLIB` of HTTPD or in the link list. HTTPREXX loads
+  `IRXINIT`, `IRXEXEC` and `IRXTERM` at run time, and REKX/370 loads further
+  modules of its own, such as `IRXPARMS`, `IRXANCHR` and `IRXLDTSO`.
 
 ## Building
 
@@ -49,6 +50,9 @@ HTTPREXX knows two kinds of file:
 
 The response is sent as `text/html`.
 
+HTTPREXX reads up to 64 KB (65,536 bytes) of a script. It cuts off the rest of
+a longer file without a message.
+
 A program at UFS `/www/hello.rexx`:
 
 ```rexx
@@ -67,9 +71,10 @@ decode `%xx` or `+`. For `/hello.rexx?name=Mike&x=1` the argument is
 `name=Mike&x=1`. Without a query string the argument is empty. The body of a
 POST request does not reach the program.
 
-> **A defect** (httpd#535): HTTPD replaces the query string with the value of a
-> parameter named `string`, in any mix of case. The program then gets only that
-> value, with `%xx` and `+` decoded.
+> **A defect** ([httpd#535](https://github.com/mvslovers/httpd/issues/535)):
+> HTTPD replaces the query string with the value of a parameter named `string`,
+> in any mix of case. The program then gets only that value, with `%xx` and `+`
+> decoded.
 
 ### Taking one parameter
 
