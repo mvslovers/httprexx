@@ -16,8 +16,9 @@ requests. It is a server module: a single load module, **HTTPREXX**.
 
 ## Building
 
-HTTPREXX uses [mbt](https://github.com/mvslovers/mbt) 3, a host build with the
-**cc370** toolchain. MVS is only touched by `mbt deploy`.
+HTTPREXX uses [mbt](https://github.com/mvslovers/mbt) 3, a host build. It needs
+**CC/370** (cc370) 1.6.5 or later and **LIBC/370** (libc370) 2.30.0 or later;
+with an older one `mbt build` stops. MVS is only touched by `mbt deploy`.
 
 ```bash
 git clone https://github.com/mvslovers/httprexx.git
@@ -52,6 +53,10 @@ The response is sent as `text/html`.
 
 HTTPREXX reads up to 64 KB (65,536 bytes) of a script. It cuts off the rest of
 a longer file without a message.
+
+The page that a script produces can be up to 32 KB (32,768 bytes), counting the
+end of each `say` line. For a longer page the client gets status 500, and the
+console shows `HTTPREXX: output exceeded 32768 bytes`.
 
 A program at UFS `/www/hello.rexx`:
 
@@ -123,6 +128,22 @@ without quotes, for URLs, or for script code.
 
 If you decode `%xx` yourself, decode first and escape afterwards. Otherwise
 `%3C` turns into `<` after the escaping.
+
+## Slow clients
+
+HTTPREXX collects the whole page of a script and then sends it with a
+`Content-Length` header. A client that reads slowly gets the whole page.
+
+HTTPREXX gives up on a client that takes no data for about 10 seconds. It closes
+the connection, and the client has fewer bytes than `Content-Length` names.
+HTTPREXX writes no console message for this.
+
+The 10 seconds count from the last data that went out. A client that keeps
+reading is therefore not cut off, however long the page takes. The request
+occupies a worker task of HTTPD for that long.
+
+When HTTPD is stopping, HTTPREXX does not wait for a client. A page that is
+still on its way to a slow client can then be cut off.
 
 ## Routes and logins
 
