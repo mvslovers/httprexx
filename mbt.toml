@@ -6,8 +6,8 @@ version = "1.0.0-dev"
 
 [toolchain]
 mbt = "3.0"
-cc370 = "1.4.0"
-libc370 = "2.6.1"
+cc370 = "1.6.5"
+libc370 = "2.30.0"
 
 [build]
 
