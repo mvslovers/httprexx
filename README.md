@@ -20,8 +20,11 @@ with HTTPREXX 1.1.0.
 ## Building
 
 HTTPREXX uses [mbt](https://github.com/mvslovers/mbt) 3, a host build. It needs
-**CC/370** (cc370) 1.6.5 or later and **LIBC/370** (libc370) 2.30.0 or later;
-with an older one `mbt build` stops. MVS is only touched by `mbt deploy`.
+**CC/370** (cc370) 1.6.6 or later and **LIBC/370** (libc370) 2.30.0 or later.
+With an older LIBC/370 `mbt build` stops. An older CC/370 does not stop it, only
+`mbt doctor` warns, so check `cc370 --version` first: the linker up to 1.6.5 can
+leave a part of the program out of the load module without a message. MVS is
+only touched by `mbt deploy`.
 
 ```bash
 git clone https://github.com/mvslovers/httprexx.git
