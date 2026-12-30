@@ -14,7 +14,7 @@ requests. It is a server module: a single load module, **HTTPREXX**.
   `IRXINIT`, `IRXEXEC` and `IRXTERM` at run time, and REKX/370 loads further
   modules of its own, such as `IRXPARMS`, `IRXANCHR` and `IRXLDTSO`.
 
-HTTPREXX 1.0.0 is not for HTTPD 4.6.0 and earlier, nor for UFSD 1.x.
+HTTPREXX 1.0.0 does not support HTTPD 4.6.0 or earlier, or UFSD 1.x.
 
 ## Building
 
@@ -57,11 +57,12 @@ HTTPREXX knows two kinds of file:
 The response is sent as `text/html`.
 
 A script cannot read or write files or data sets. REKX/370 has no functions for
-this and does not run host commands.
+this, and it does not run host commands.
 
-> **A defect** ([rekx370#342](https://github.com/mvslovers/rekx370/issues/342)):
-> REKX/370 skips a host command, such as `ADDRESS MVS` with `EXECIO`, without a
-> message and does not set `RC`.
+A host command, such as `ADDRESS MVS` with `EXECIO`, fails without a message.
+REKX/370 sets `RC` to -3 and raises the `FAILURE` condition, or `ERROR` if the
+script traps only `ERROR`. Without such a trap the script goes on with the next
+clause.
 
 HTTPREXX reads up to 64 KB (65,536 bytes) of a script. It cuts off the rest of
 a longer file without a message.
@@ -93,19 +94,21 @@ because it gets only the query string.
 
 ### Who may read a script
 
-HTTPD reads a script as the user of the login of the request, and as nobody
-without a login. UFSD checks owner, group and mode of the file: that user needs
-read permission for the script and search permission for every directory on the
-way to it. A login that HTTPD accepts is therefore not enough to run a script.
+HTTPREXX reads a script as the user who logged in with the request, and as
+nobody if the request has no login. UFSD checks the owner, group and mode of the
+file. The user needs read permission for the script and search permission for
+every directory in its path. A login that HTTPD accepts is therefore not enough
+to run a script.
 
-If UFSD refuses the file, HTTPREXX answers 404, as for a file that does not
-exist. HTTPD answers 403 for a static file in the same case. A script behind a
-route without a login has to be readable for everybody.
+If UFSD refuses access to the file, HTTPREXX answers 404, as for a file that
+does not exist. For a static file, HTTPD answers 403 in this case. To run without
+a login, a script needs read permission for others, and its directories need
+search permission for others.
 
 If HTTPD gets no session from UFSD, for example because UFSD does not run,
-HTTPREXX answers 404 as well, and HTTPD writes `HTTPD043W` on the console. It
-asks UFSD again with the next request, so HTTPD does not have to be restarted
-when UFSD is back.
+HTTPREXX also answers 404, and HTTPD writes `HTTPD043W` on the console. HTTPD
+tries again with the next request, so you do not have to restart it when UFSD is
+back.
 
 ## Request parameters
 
