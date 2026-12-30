@@ -7,15 +7,14 @@ requests. It is a server module: a single load module, **HTTPREXX**.
 
 ## What you need
 
-- HTTPD 4.6.0
-- UFSD (ufsd) 1.5.x, the file system that holds the scripts
+- HTTPD 4.7.0
+- UFSD (ufsd) 2.0.0 or a later 2.x level, the file system that holds the scripts
 - REKX/370 ([rekx370](https://github.com/mvslovers/rekx370)), with all its load
   modules in the `STEPLIB` of HTTPD or in the link list. HTTPREXX loads
   `IRXINIT`, `IRXEXEC` and `IRXTERM` at run time, and REKX/370 loads further
   modules of its own, such as `IRXPARMS`, `IRXANCHR` and `IRXLDTSO`.
 
-HTTPREXX 1.0.0 is not for HTTPD 4.7.0 and UFSD 2.0. The build for them comes
-with HTTPREXX 1.1.0.
+HTTPREXX 1.0.0 is not for HTTPD 4.6.0 and earlier, nor for UFSD 1.x.
 
 ## Building
 
@@ -92,6 +91,22 @@ script as long as a `GET` request does, and a script that fails gives status 500
 and the same console messages. The script cannot tell the two requests apart,
 because it gets only the query string.
 
+### Who may read a script
+
+HTTPD reads a script as the user of the login of the request, and as nobody
+without a login. UFSD checks owner, group and mode of the file: that user needs
+read permission for the script and search permission for every directory on the
+way to it. A login that HTTPD accepts is therefore not enough to run a script.
+
+If UFSD refuses the file, HTTPREXX answers 404, as for a file that does not
+exist. HTTPD answers 403 for a static file in the same case. A script behind a
+route without a login has to be readable for everybody.
+
+If HTTPD gets no session from UFSD, for example because UFSD does not run,
+HTTPREXX answers 404 as well, and HTTPD writes `HTTPD043W` on the console. It
+asks UFSD again with the next request, so HTTPD does not have to be restarted
+when UFSD is back.
+
 ## Request parameters
 
 A program gets the query string of the request as its argument, and
@@ -99,11 +114,6 @@ A program gets the query string of the request as its argument, and
 decode `%xx` or `+`. For `/hello.rexx?name=Mike&x=1` the argument is
 `name=Mike&x=1`. Without a query string the argument is empty. The body of a
 POST request does not reach the program.
-
-> **A defect** ([httpd#535](https://github.com/mvslovers/httpd/issues/535)):
-> HTTPD replaces the query string with the value of a parameter named `string`,
-> in any mix of case. The program then gets only that value, with `%xx` and `+`
-> decoded.
 
 ### Taking one parameter
 

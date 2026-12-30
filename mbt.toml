@@ -33,8 +33,9 @@ sources = ["test/tstscrpt.c", "src/script.c"]
 sources = ["test/tstsend.c", "src/send.c"]
 
 [dependencies]
-"mvslovers/httpd" = ">=4.2.0-dev"
-# Capped below UFSD 2.0: the 2.x line changes libufs and is not built against
-# yet. Lift the cap when this project is built against UFSD 2.0. The bound is
-# 2.0.0-dev, not 2.0.0: 2.0.0-dev and 2.0.0-rcN sort below 2.0.0.
-"mvslovers/ufsd" = ">=1.4.0-dev, <2.0.0-dev"
+# httprexx works on the UFS session that HTTPD hands out, so both bounds have
+# to move together: HTTPD 4.7.0 is the first release that runs with UFSD 2.x,
+# and a module linked with libufs of one UFSD line cannot use a session of the
+# other. UFSDLIST also grew in 2.x.
+"mvslovers/httpd" = ">=4.7.0"
+"mvslovers/ufsd" = ">=2.0.0, <3.0.0-dev"

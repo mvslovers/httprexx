@@ -46,11 +46,12 @@ extern int hrx_call(void *ep, void *env) asm("HRXCALL");
  * takes the stack as one contiguous piece of subpool 0. Without this the
  * libc370 default applies, 262328 bytes per request.
  *
- * Measured on MVS with HTTPD 4.6.0: about 8 KB, and about 12 KB at most, when
- * HTTPD reports on the console that it gives up on a client which stopped
- * reading an error page. The largest frames are HTTPD's own: http_printf()
- * runs on this stack. REXX does not, the interpreter brings its own. An
- * overrun is not detected, hence 32 KB. */
+ * Measured on MVS with HTTPD 4.7.0 and UFSD 2.0.0: about 8 KB. About 12 KB at
+ * most, computed from the frame sizes and not provoked, when HTTPD reports on
+ * the console that it gives up on a client which stopped reading an error page.
+ * The largest frames are HTTPD's own: http_printf() runs on this stack. REXX
+ * does not, the interpreter brings its own. An overrun is not detected, hence
+ * 32 KB. */
 unsigned __stklen = 32 * 1024;
 
 /* the CGI launcher (httpd.a, src/cgistart.c) calls main() */

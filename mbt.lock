@@ -1,10 +1,10 @@
 {
   "mvslovers/httpd": {
-    "sha256": "5a61158cd3e6e497ea6e8ebd7d9da18f72d08c63e03ae3f65ed84c8250ed87e3",
-    "version": "4.3.0"
+    "sha256": "211fd7f6de744e280100302db291e2dff7b4aded7c0662851c8c2fcbcacdb367",
+    "version": "4.7.0"
   },
   "mvslovers/ufsd": {
-    "sha256": "63fb5abcc6d5f2611c6c7128cf7529e4c57a2aa0ebd051b019980bf4cf1f8acf",
-    "version": "1.5.1"
+    "sha256": "5912cd148bb0a203b42546d065e9fc93f1ef554cdd63fa14d2330c4b0fc3be06",
+    "version": "2.0.0"
   }
 }
