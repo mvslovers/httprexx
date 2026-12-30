@@ -48,7 +48,8 @@ mbt deploy    # -> HTTPREXX.DEV.LINKLIB
 As declared under `[dependencies]` in `mbt.toml`:
 
 - **httpd** — the CGI module interface (`httpcgi.h`) and the CGI start code
-- **ufsd** — libufs, to read the scripts from the UFS. Capped below UFSD 2.0:
-  the 2.x line changes libufs and is not built against yet.
+- **ufsd** — libufs, to read the scripts from the UFS. The UFSD 2.x line; its
+  range and the httpd floor move together, because the module works on the UFS
+  session that HTTPD hands out.
 
 At run time HTTPREXX needs HTTPD, UFSD and REKX/370.
